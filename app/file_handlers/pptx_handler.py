@@ -1,5 +1,3 @@
-# app/file_handlers/pptx_handler.py
-
 import io
 import logging
 import os

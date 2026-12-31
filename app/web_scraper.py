@@ -1,5 +1,3 @@
-# app/web_scraper.py
-
 import logging
 import os
 import re
@@ -10,7 +8,6 @@ from selenium.common.exceptions import WebDriverException
 from markdownify import markdownify as md
 from app.browser_utils import get_driver
 
-# Retrieve save directory from config
 try:
     from app.config_manager import SCRAPED_FILES_DIR
 except ImportError:

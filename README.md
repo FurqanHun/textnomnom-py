@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](https://github.com/FurqanHun/textnomnom-py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**TextNomNom** is a versatile, cross-platform tool for extracting text from various file formats. It features a powerful command-line interface and a user-friendly interactive menu, with a self-contained environment that handles all Python dependencies automatically.
+**TextNomNom** extracts text from PDFs, PowerPoint files, and images on Linux, macOS, and Windows. It runs from a CLI or an interactive menu, and the launcher creates a local virtual environment with the Python dependencies on first run.
 
 ---
 
@@ -21,16 +21,18 @@
 
 ### Features
 
-* **Self-Contained Environment:** No more manual `pip install`. The launcher script automatically creates a virtual environment and installs all required Python packages on the first run.
-* **Dual Mode Operation:**
-    * **Interactive Menu:** Run without arguments to launch a user-friendly, step-by-step menu.
-    * **Powerful CLI:** Use command-line arguments for scripting and automation.
-* **Multi-Format Support:** Extracts text from PDFs, modern PowerPoint (`.pptx`), legacy PowerPoint (`.ppt`), and common image formats (JPG, PNG, etc.).
-* **Real-Time Progress Bar:** A dynamic progress bar shows the status when processing directories, updating for every page/slide processed.
-* **Web Scraping:** Provide a URL to scrape its text content into a clean Markdown file.
-* **Conversion:** Converts PPT and PPTX into PDF. Bulk conversion (full directory) is also supported.
-* **Advanced OCR:** Can perform OCR on images within PDFs and PowerPoint slides to capture text from all sources.
-* **Cross-Platform & Configurable:** Works on Linux, macOS, and Windows. A central config file allows for easy customization of driver paths and other settings.
+* **Launcher setup:** `./textnomnom` creates a virtual environment and installs the Python packages on first run.
+* **Two modes:**
+    * **Interactive menu:** run without arguments for a step-by-step menu.
+    * **CLI:** pass arguments for scripting and automation.
+* **File formats:** extracts text from PDFs, `.pptx`, `.ppt`, and common image formats (JPG, PNG, etc.).
+* **PDF image extraction:** extracts embedded image objects without rendering pages, keeping original formats where possible.
+* **PDF page rendering:** renders full PDF pages to PNG/JPEG at a configurable DPI (default: 150).
+* **Progress bar:** `tqdm` progress during directory processing, updated per page or slide.
+* **Web scraping:** saves a URL's text content as Markdown.
+* **Conversion:** converts `.ppt` and `.pptx` to PDF, including whole directories.
+* **OCR:** reads text from images in PDFs and PowerPoint slides with Tesseract.
+* **Configuration:** `./textnomnom --config` opens the config file for driver paths and other settings.
 
 ---
 
@@ -66,10 +68,11 @@ For certain features, you still need to install system-level tools. The script m
     * **Debian/Ubuntu:** `sudo apt-get install tesseract-ocr`
     * **Windows/macOS:** Install from the [official Tesseract repository](https://github.com/tesseract-ocr/tesseract).
 
-* **For PDF-to-Image Conversion (used by OCR):** You need **Poppler**.
+* **For PDF-to-Image Conversion (used by OCR and `--render-pages`):** You need **Poppler**.
     * **Fedora/CentOS:** `sudo dnf install poppler-utils`
     * **Debian/Ubuntu:** `sudo apt-get install poppler-utils`
     * **Windows:** Download and install from [this Poppler for Windows repo](https://github.com/oschwartz10612/poppler-windows/releases).
+    * Note: `--extract-images` extracts embedded image objects directly from the PDF and does **not** require Poppler.
 
 * **For `.ppt` to `.pptx` Conversion (Linux only):** You need **LibreOffice**.
     * This is included by default on many Linux distributions. If not, install it with your package manager (e.g., `sudo dnf install libreoffice`).
@@ -97,9 +100,49 @@ Provide a path or other arguments to run directly from the command line.
 # Scrape a website
 ./textnomnom https://example.com
 
+# Extract all embedded images from a PDF (no page rendering)
+./textnomnom document.pdf --extract-images
+
+# Extract embedded images from selected pages
+./textnomnom document.pdf --extract-images --pages 1,3,5
+
+# Extract embedded images from a page range into a custom folder
+./textnomnom document.pdf --extract-images --pages 2-10 --output ./images_out
+
+# Render all PDF pages as PNG images (default 150 DPI)
+./textnomnom document.pdf --render-pages
+
+# Render selected pages as JPEG at 300 DPI
+./textnomnom document.pdf --render-pages --pages 1,3,5 --format jpg --dpi 300
+
 # Get the version number instantly
 ./textnomnom --version
 ```
+
+#### PDF image operations
+
+* `--extract-images` extracts **embedded image objects** from the PDF. It does **not** render the page.
+* `--render-pages` renders the **entire page** as an image (text, layout, vectors, and images included).
+
+These two operations are independent and cannot be used together.
+
+Page selection (`--pages`) accepts 1-based values:
+* `all` (default)
+* a single page: `3`
+* a range: `2-10`
+* a list/ranges: `1,3,5-7`
+
+Output naming:
+* Extracted images: `<pdf-name>_page<page>_img<index>.<ext>` (original format preserved when possible)
+* Rendered pages: `<pdf-name>_page<page>.<png|jpg>`
+
+If an output filename already exists, TextNomNom adds a numeric suffix instead of overwriting it.
+
+#### Interactive Menu
+The interactive menu includes:
+* **Extract Images from PDF**: choose a PDF, select pages (all/single/range/list), choose output directory, then extract embedded images.
+* **Render PDF Pages as Images**: choose a PDF, select pages, choose PNG/JPEG, set DPI (default 150), choose output directory, then render pages.
+
 
 ---
 ### Configuration
@@ -118,55 +161,31 @@ Following is the Default Configuration File:
 # app/config_manager.py
 import os
 
-# ==============================================================================
-# TextNomNom Configuration Management
-# ==============================================================================
-
-# VENV_PATH (str):
-# The directory path to the Python virtual environment. Used by the subprocess 
-# runner to locate the correct environment binaries. 
-# Default: "venv" (resolves to the 'venv' folder in the project root directory).
+# Virtual environment used by the launcher subprocess.
 VENV_PATH = "venv"
 
-# GECKO_DRIVER_PATH (str / None):
-# The file path to the Geckodriver executable used for Firefox-based scraping.
-# Set to None if Geckodriver is not needed or is installed in the system PATH.
+# Geckodriver path for Firefox scraping, or None to use PATH.
 GECKO_DRIVER_PATH = None
 
-# CHROME_DRIVER_PATH (str / None):
-# The file path to the Chromedriver executable used for Chrome/Chromium scraping.
-# Set to None if Chromedriver is not needed or is installed in the system PATH.
+# Chromedriver path for Chrome/Chromium scraping, or None to use PATH.
 CHROME_DRIVER_PATH = None
 
-# CHROMIUM_BASED_BROWSER_PATH (str / None):
-# The binary path of a Chromium-based web browser (e.g. Chrome, Brave, Chromium).
-# If None, the application falls back to standard system paths.
+# Chromium-based browser binary, or None for system defaults.
 CHROMIUM_BASED_BROWSER_PATH = None
 
-# FIREFOX_BASED_BROWSER_PATH (str / None):
-# The binary path of a Firefox-based web browser (e.g. Firefox, Mullvad Browser).
-# If None, the application falls back to standard system paths.
+# Firefox-based browser binary, or None for system defaults.
 FIREFOX_BASED_BROWSER_PATH = None
 
-# LOG_DIRECTORY (str):
-# The directory name or path where logging output files will be written.
-# Default: "logs"
+# Directory for log files.
 LOG_DIRECTORY = "logs"
 
-# LOGS (bool):
-# Toggle for file-based logging. If set to True, logs are written to the file
-# specified in LOG_DIRECTORY without stdout console output, unless --debug is set.
-# Default: False
+# File-based logging; stdout is skipped unless --debug is set.
 LOGS = False
 
-# SCRAPED_FILES_DIR (str / None):
-# Directory where scraped markdown and document contents will be saved.
-# If set to None, defaults to the user's system Downloads directory.
+# Output directory for scraped files, or None for Downloads.
 SCRAPED_FILES_DIR = None
 
-# MAX_OCR_WORKERS (int):
-# The maximum number of worker threads to use in ThreadPoolExecutor for OCR tasks.
-# Defaults to one less than the total CPU cores to keep the system responsive.
+# OCR worker threads; leave one core free to keep the system responsive.
 MAX_OCR_WORKERS = max(1, (os.cpu_count() or 4) - 1)
 ```
 ---
@@ -179,6 +198,12 @@ MAX_OCR_WORKERS = max(1, (os.cpu_count() or 4) - 1)
 | `-a`, `--save-all`        | Combine all extracted text from a directory into a single file.             |
 | `--ocr`                   | Force OCR on image files.                                                   |
 | `--ocr-mix`               | Extract both standard text and OCR text from PDFs and PPTX files.           |
+| `--extract-images`        | Extract embedded images from a PDF (no page rendering). Requires a PDF path.|
+| `--render-pages`          | Render PDF pages as images. Requires a PDF path.                            |
+| `--pages PAGES`           | Page selection for PDF image ops: `all`, `3`, `2-10`, or `1,3,5-7` (1-based).|
+| `--dpi N`                 | DPI for `--render-pages` (default: `150`).                                  |
+| `--format {png,jpg}`      | Output format for `--render-pages` (default: `png`).                        |
+| `--output DIR`            | Output directory for `--extract-images` / `--render-pages`.                 |
 | `--convert PDF`           | Converts the PPT and PPTX into PDF (Supports directories)                   |
 | `--clear-log`             | Clears the content of the log file.                                         |
 | `--config[=editor]`       | Opens the config file in the default editor (or a specified one).           |

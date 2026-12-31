@@ -1,10 +1,7 @@
-# app/logger_config.py
-
 import logging
 import sys
 import os
 
-# Import configured log directory with fallback to working directory logs folder
 try:
     from app.config_manager import LOG_DIRECTORY
     if LOG_DIRECTORY is None:
@@ -12,7 +9,6 @@ try:
 except ImportError:
     LOG_DIRECTORY = os.path.join(os.getcwd(), "logs")
 
-# Define log filename and path
 LOG_FILENAME = "textnomnom.log"
 FULL_LOG_PATH = os.path.join(LOG_DIRECTORY, LOG_FILENAME)
 

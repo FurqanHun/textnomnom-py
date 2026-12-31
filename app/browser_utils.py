@@ -1,5 +1,3 @@
-# app/browser_utils.py
-
 import os
 import sys
 import logging
@@ -20,7 +18,6 @@ def get_driver():
     """
     Initializes and returns a web driver, providing specific, actionable errors.
     """
-    # Chrome/Chromium Driver Initialization
     chrome_path = (
         CHROMIUM_BASED_BROWSER_PATH or
         ("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" if sys.platform == "win32" else "/usr/bin/google-chrome")
@@ -39,10 +36,8 @@ def get_driver():
             print("-> Initializing Chrome driver...")
             return webdriver.Chrome(service=chrome_service, options=chrome_options), "chrome"
         except Exception as e:
-            # Fall back to Firefox if Chrome driver initialization fails
             logging.warning(f"Chrome found but failed to start: {e}")
 
-    # Firefox Driver Initialization
     firefox_path = (
         FIREFOX_BASED_BROWSER_PATH or
         ("C:\\Program Files\\Mozilla Firefox\\firefox.exe" if sys.platform == "win32" else "/usr/bin/firefox")

@@ -1,5 +1,3 @@
-# app/file_handlers/pdf_handler.py
-
 import logging
 import os
 from PyPDF2 import PdfReader
@@ -57,7 +55,6 @@ def extract_text_from_pdf(file_path, trigger_ocr=False, ocr_mix=False, callback=
     """Extracts text from a PDF, with an option for OCR."""
     text_content = []
     try:
-        # Validate external dependencies before starting OCR
         if trigger_ocr or ocr_mix:
             if not shutil.which("tesseract"):
                 raise FileNotFoundError("Tesseract is not installed or not in PATH. OCR on PDFs is disabled.")
@@ -68,7 +65,6 @@ def extract_text_from_pdf(file_path, trigger_ocr=False, ocr_mix=False, callback=
             reader = PdfReader(f)
             num_pages = len(reader.pages)
             
-            # Extract standard text content
             standard_texts = {}
             pages_to_ocr = []
             
@@ -83,7 +79,6 @@ def extract_text_from_pdf(file_path, trigger_ocr=False, ocr_mix=False, callback=
                     if trigger_ocr or (not text.strip()) or page_has_images(page):
                         pages_to_ocr.append(page_num)
 
-            # Process queued OCR pages concurrently
             ocr_results = {}
             if (trigger_ocr or ocr_mix) and pages_to_ocr:
                 max_workers = MAX_OCR_WORKERS
@@ -109,18 +104,15 @@ def extract_text_from_pdf(file_path, trigger_ocr=False, ocr_mix=False, callback=
                         if callback:
                             callback()
                 
-                # Update progress for pages that skipped OCR
                 skipped_pages = num_pages - len(pages_to_ocr)
                 if callback and skipped_pages > 0:
                     for _ in range(skipped_pages):
                         callback()
             else:
-                # Update progress for all pages when OCR is disabled
                 if callback:
                     for _ in range(num_pages):
                         callback()
 
-            # Merge standard and OCR texts in page order
             for page_num in range(1, num_pages + 1):
                 std_text = standard_texts.get(page_num, "").strip()
                 ocr_text = ocr_results.get(page_num, "").strip()
@@ -130,7 +122,6 @@ def extract_text_from_pdf(file_path, trigger_ocr=False, ocr_mix=False, callback=
                     page_texts.append(std_text)
                 
                 if ocr_text:
-                    # Skip OCR text if it duplicates standard text content
                     if not std_text or not is_duplicate(std_text, ocr_text):
                         page_texts.append(f"[OCR from page {page_num}]\n{ocr_text}")
                 

@@ -1,5 +1,3 @@
-# app/file_handlers/conversions.py
-
 import logging
 import os
 import subprocess

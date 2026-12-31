@@ -1,4 +1,3 @@
-# app/file_processor.py
 import os
 import sys
 import logging
